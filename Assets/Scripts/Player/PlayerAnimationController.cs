@@ -13,9 +13,20 @@ public class PlayerAnimationController : MonoBehaviour
     [SerializeField]
     private PlayerInputReader inputReader;
 
+    [Header("파라미터 이름")]
+    [SerializeField]
+    private string moveSpeedParameterName = "MoveSpeed";
+    [SerializeField]
+    private string isGroundedParameterName = "IsGrounded";
+    [SerializeField]
+    private string yVelocityParameterName = "YVelocity";
+    [SerializeField]
+    private string attackTriggerName = "Attack";
+
     private int moveSpeedHash;
     private int isGroundedHash;
     private int yVelocityHash;
+    private int attackTriggerHash;
 
     private void Awake()
     {
@@ -48,9 +59,10 @@ public class PlayerAnimationController : MonoBehaviour
 
         }
 
-        moveSpeedHash = Animator.StringToHash("MoveSpeed");
-        isGroundedHash = Animator.StringToHash("IsGrounded");
-        yVelocityHash = Animator.StringToHash("YVelocity");
+        moveSpeedHash = Animator.StringToHash(moveSpeedParameterName);
+        isGroundedHash = Animator.StringToHash(isGroundedParameterName);
+        yVelocityHash = Animator.StringToHash(yVelocityParameterName);
+        attackTriggerHash = Animator.StringToHash(attackTriggerName);
 
     }
 
@@ -76,6 +88,21 @@ public class PlayerAnimationController : MonoBehaviour
         animator.SetFloat(moveSpeedHash, moveSpeed);
         animator.SetBool(isGroundedHash, playerMovement.IsGrounded);
         animator.SetFloat(yVelocityHash, rb.linearVelocity.y);
+
+    }
+
+    public void PlayAttack()
+    {
+
+        if (animator == null)
+        {
+
+            return;
+
+        }
+
+        animator.ResetTrigger(attackTriggerHash);
+        animator.SetTrigger(attackTriggerHash);
 
     }
 

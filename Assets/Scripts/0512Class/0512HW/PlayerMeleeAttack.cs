@@ -8,6 +8,9 @@ public class PlayerMeleeAttack : MonoBehaviour
     [SerializeField]
     private PlayerInputReader inputReader;
 
+    [SerializeField]
+    private PlayerAnimationController animationController;
+
     [Header("Attack")]
     [SerializeField]
     private Transform attackPoint;
@@ -41,6 +44,13 @@ public class PlayerMeleeAttack : MonoBehaviour
         {
 
             inputReader = GetComponent<PlayerInputReader>();
+
+        }
+
+        if (animationController == null)
+        {
+
+            animationController = GetComponent<PlayerAnimationController>();
 
         }
 
@@ -78,6 +88,13 @@ public class PlayerMeleeAttack : MonoBehaviour
         }
 
         lastAttackTime = Time.time;
+
+        if (animationController != null)
+        {
+
+            animationController.PlayAttack();
+
+        }
 
         Attack();
 

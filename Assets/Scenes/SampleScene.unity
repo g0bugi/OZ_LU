@@ -1125,8 +1125,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMeleeAttack
   inputReader: {fileID: 9722586617122691}
+  animationController: {fileID: 7355266752257240244}
   attackPoint: {fileID: 2121030209}
-  attackRadius: 1
+  attackRadius: 0.75
   damage: 15
   enemyMask:
     serializedVersion: 2
@@ -1661,12 +1662,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2121030208}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 1, z: 1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2411052824349049145}
+  m_Father: {fileID: 118549482228889109}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &9722586617122691
 MonoBehaviour:
@@ -1718,6 +1719,7 @@ Transform:
   - {fileID: 1535683138478824482}
   - {fileID: 4569778633976573233}
   - {fileID: 834219419134205971}
+  - {fileID: 2121030209}
   m_Father: {fileID: 2411052824349049145}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &148327056823481166
@@ -2999,7 +3001,6 @@ Transform:
   - {fileID: 118549482228889109}
   - {fileID: 6258412673361403823}
   - {fileID: 1100258493524770038}
-  - {fileID: 2121030209}
   - {fileID: 1840227043}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -5741,6 +5742,10 @@ MonoBehaviour:
   rb: {fileID: 6503765471851817651}
   playerMovement: {fileID: 5139250890511507296}
   inputReader: {fileID: 9722586617122691}
+  moveSpeedParameterName: MoveSpeed
+  isGroundedParameterName: IsGrounded
+  yVelocityParameterName: YVelocity
+  attackTriggerName: Attack
 --- !u!114 &7355266752257240245
 MonoBehaviour:
   m_ObjectHideFlags: 0
