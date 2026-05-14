@@ -1,12 +1,12 @@
-
 using UnityEngine;
 
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
-
+[RequireComponent(typeof(PlayerInputReader))]
 public class PlayerMeleeAttack : MonoBehaviour
 {
+
+    [Header("참조")]
+    [SerializeField]
+    private PlayerInputReader inputReader;
 
     [Header("Attack")]
     [SerializeField]
@@ -21,57 +21,67 @@ public class PlayerMeleeAttack : MonoBehaviour
     [SerializeField]
     private LayerMask enemyMask;
 
-
-    [Header("Input")]
-
-#if ENABLE_INPUT_SYSTEM
     [SerializeField]
-    private Key attackKey = Key.F;
-#endif
-
+    private float attackCooldown = 0.5f;
 
     [Header("Debug")]
     [SerializeField]
     private bool drawGizmos = true;
 
+    private float lastAttackTime = -999f;
 
     private Collider[] hitResults = new Collider[10];
 
     private EnemyHealth[] damagedEnemies = new EnemyHealth[10];
 
+    private void Awake()
+    {
+
+        if (inputReader == null)
+        {
+
+            inputReader = GetComponent<PlayerInputReader>();
+
+        }
+
+    }
 
     private void Update()
     {
 
-        CheckAttackInput();
-
-    }
-
-
-    private void CheckAttackInput()
-    {
-
-#if ENABLE_INPUT_SYSTEM
-
-        if (Keyboard.current == null)
+        if (inputReader == null)
         {
 
             return;
 
         }
 
-
-        if (Keyboard.current[attackKey].wasPressedThisFrame)
+        if (inputReader.AttackInput)
         {
 
-            Attack();
+            TryAttack();
 
         }
 
-#endif
-
     }
 
+    private void TryAttack()
+    {
+
+        if (Time.time < lastAttackTime + attackCooldown)
+        {
+
+            Debug.Log("[PlayerMeleeAttack] 아직 공격 쿨타임 중입니다.");
+
+            return;
+
+        }
+
+        lastAttackTime = Time.time;
+
+        Attack();
+
+    }
 
     public void Attack()
     {
@@ -80,10 +90,10 @@ public class PlayerMeleeAttack : MonoBehaviour
         {
 
             Debug.LogWarning("[PlayerMeleeAttack] AttackPoint가 비어 있습니다.");
+
             return;
 
         }
-
 
         int hitCount = Physics.OverlapSphereNonAlloc
         (
@@ -94,18 +104,16 @@ public class PlayerMeleeAttack : MonoBehaviour
             QueryTriggerInteraction.Ignore
         );
 
-
         if (hitCount <= 0)
         {
 
             Debug.Log("[PlayerMeleeAttack] 공격 범위 안에 적이 없습니다.");
+
             return;
 
         }
 
-
         int damagedCount = 0;
-
 
         for (int i = 0; i < hitCount; i++)
         {
@@ -117,9 +125,7 @@ public class PlayerMeleeAttack : MonoBehaviour
 
             }
 
-
             EnemyHealth enemyHealth = hitResults[i].GetComponentInParent<EnemyHealth>();
-
 
             if (enemyHealth == null)
             {
@@ -128,14 +134,12 @@ public class PlayerMeleeAttack : MonoBehaviour
 
             }
 
-
             if (AlreadyDamaged(enemyHealth, damagedCount))
             {
 
                 continue;
 
             }
-
 
             damagedEnemies[damagedCount] = enemyHealth;
             damagedCount++;
@@ -144,14 +148,11 @@ public class PlayerMeleeAttack : MonoBehaviour
 
         }
 
-
         Debug.Log($"[PlayerMeleeAttack] 공격 완료. 감지 Collider 수: {hitCount}, 실제 피격 Enemy 수: {damagedCount}");
-
 
         ClearCache();
 
     }
-
 
     private bool AlreadyDamaged(EnemyHealth target, int count)
     {
@@ -168,11 +169,9 @@ public class PlayerMeleeAttack : MonoBehaviour
 
         }
 
-
         return false;
 
     }
-
 
     private void ClearCache()
     {
@@ -186,7 +185,6 @@ public class PlayerMeleeAttack : MonoBehaviour
 
     }
 
-
     private void OnDrawGizmosSelected()
     {
 
@@ -197,14 +195,12 @@ public class PlayerMeleeAttack : MonoBehaviour
 
         }
 
-
         if (attackPoint == null)
         {
 
             return;
 
         }
-
 
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(attackPoint.position, attackRadius);

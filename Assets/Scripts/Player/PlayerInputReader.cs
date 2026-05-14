@@ -10,10 +10,14 @@ public class PlayerInputReader : MonoBehaviour
     private InputAction moveAction;
     private InputAction jumpAction;
     private InputAction runAction;
+    private InputAction attackAction;
+    private InputAction interactAction;
 
     public Vector2 MoveInput { get; private set; }
     public bool JumpInput { get; private set; }
     public bool RunInput { get; private set; }
+    public bool AttackInput { get; private set; }
+    public bool InteractInput { get; private set; }
 
     [Header("액션 이름")]
     [SerializeField]
@@ -22,6 +26,10 @@ public class PlayerInputReader : MonoBehaviour
     private string jumpActionName = "Jump";
     [SerializeField]
     private string runActionName = "Run";
+    [SerializeField]
+    private string attackActionName = "Attack";
+    [SerializeField]
+    private string interactActionName = "Interact";
 
     private void Awake()
     {
@@ -43,6 +51,8 @@ public class PlayerInputReader : MonoBehaviour
         MoveInput = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
         JumpInput = jumpAction != null && jumpAction.WasPressedThisFrame();
         RunInput = runAction != null && runAction.ReadValue<float>() > 0.5f;
+        AttackInput = attackAction != null && attackAction.WasPressedThisFrame();
+        InteractInput = interactAction != null && interactAction.WasPressedThisFrame();
 
     }
 
@@ -61,6 +71,8 @@ public class PlayerInputReader : MonoBehaviour
         moveAction = FindAction(moveActionName);
         jumpAction = FindAction(jumpActionName);
         runAction = FindAction(runActionName);
+        attackAction = FindAction(attackActionName);
+        interactAction = FindAction(interactActionName);
 
     }
 

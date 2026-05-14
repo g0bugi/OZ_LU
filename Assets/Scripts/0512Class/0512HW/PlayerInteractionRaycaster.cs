@@ -1,95 +1,52 @@
-
 using TMPro;
 using UnityEngine;
 
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
-
+[RequireComponent(typeof(PlayerInputReader))]
 public class PlayerInteractionRaycaster : MonoBehaviour
 {
 
-    private enum RayDirectionMode
-    {
-
-        CameraCenter,
-        PlayerForward
-
-    }
-
-
-    [Header("Raycast")]
+    [Header("참조")]
     [SerializeField]
-    private RayDirectionMode rayDirectionMode = RayDirectionMode.PlayerForward;
-
-    [SerializeField]
-    private Camera mainCamera;
+    private PlayerInputReader inputReader;
 
     [SerializeField]
     private Transform rayOrigin;
 
     [SerializeField]
-    private float playerRayHeight = 1.2f;
+    private Transform facingTransform;
 
     [SerializeField]
-    private float playerRayForwardOffset = 0.3f;
+    private TextMeshProUGUI promptText;
+
+    [Header("Raycast")]
+    [SerializeField]
+    private float rayHeight = 1.2f;
+
+    [SerializeField]
+    private float rayForwardOffset = 0.3f;
+
+    [SerializeField]
+    private float maxDistance = 4f;
 
     [SerializeField]
     private LayerMask detectionMask;
 
-    [SerializeField]
-    private LayerMask obstacleMask;
-
-    [SerializeField]
-    private float maxDistance = 4.0f;
-
-
-    [Header("Input")]
-
-#if ENABLE_INPUT_SYSTEM
-    [SerializeField]
-    private Key interactKey = Key.R;
-#endif
-
-
-    [Header("UI")]
-    [SerializeField]
-    private TextMeshProUGUI promptText;
-
-
-    [Header("Debug")]
-    [SerializeField]
-    private bool drawDebugRay = true;
-
-    [SerializeField]
-    private bool showDebugLog = true;
-
-    [SerializeField]
-    private float debugRayDuration = 0.0f;
-
-
     private IInteractable currentInteractable;
     private Collider currentCollider;
-
-    private Collider lastLoggedCollider;
-    private string lastLoggedReason;
-
 
     private void Awake()
     {
 
-        if (mainCamera == null)
+        if (inputReader == null)
         {
 
-            mainCamera = Camera.main;
+            inputReader = GetComponent<PlayerInputReader>();
 
         }
-
 
         ClearPrompt();
 
     }
-
 
     private void Update()
     {
@@ -99,127 +56,109 @@ public class PlayerInteractionRaycaster : MonoBehaviour
 
     }
 
-
     private void DetectInteractable()
     {
 
-        Ray ray = CreateInteractionRay();
-
+        Ray ray = CreateRay();
 
         if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, detectionMask, QueryTriggerInteraction.Collide))
         {
 
             IInteractable interactable = FindInteractable(hit.collider);
 
-
             if (interactable != null)
             {
 
                 SetCurrentTarget(interactable, hit.collider);
-                LogOnce(hit.collider, $"[PlayerInteractionRaycaster] 상호작용 대상 감지: {hit.collider.name} / Layer: {LayerMask.LayerToName(hit.collider.gameObject.layer)} / Distance: {hit.distance}");
-
-                if (drawDebugRay)
-                {
-
-                    Debug.DrawLine(ray.origin, hit.point, Color.green, debugRayDuration);
-
-                }
-
 
                 return;
 
             }
 
+        }
 
-            if (IsInLayerMask(hit.collider.gameObject.layer, obstacleMask))
-            {
+        ClearCurrentTarget();
 
-                ClearCurrentTarget();
-                LogOnce(hit.collider, $"[PlayerInteractionRaycaster] 장애물에 막힘: {hit.collider.name} / Layer: {LayerMask.LayerToName(hit.collider.gameObject.layer)} / Chest가 이 뒤에 있으면 감지되지 않는 것이 정상입니다.");
+    }
 
-                if (drawDebugRay)
-                {
+    private Ray CreateRay()
+    {
 
-                    Debug.DrawLine(ray.origin, hit.point, Color.red, debugRayDuration);
+        Vector3 direction = GetFacingDirection();
+        Vector3 origin = GetRayOrigin(direction);
 
-                }
+        return new Ray(origin, direction);
 
+    }
 
-                return;
+    private Vector3 GetFacingDirection()
+    {
 
-            }
+        if (facingTransform != null)
+        {
 
+            return facingTransform.forward.normalized;
 
-            ClearCurrentTarget();
-            LogOnce(hit.collider, $"[PlayerInteractionRaycaster] {hit.collider.name}을/를 맞췄지만 IInteractable을 찾지 못했습니다. ChestInteractable 또는 NpcInteractable이 붙어 있는지 확인하세요.");
+        }
 
-            if (drawDebugRay)
-            {
+        if (rayOrigin != null)
+        {
 
-                Debug.DrawLine(ray.origin, hit.point, Color.red, debugRayDuration);
+            return rayOrigin.forward.normalized;
 
-            }
+        }
 
+        return transform.forward.normalized;
+
+    }
+
+    private Vector3 GetRayOrigin(Vector3 direction)
+    {
+
+        if (rayOrigin != null)
+        {
+
+            return rayOrigin.position;
+
+        }
+
+        return transform.position + Vector3.up * rayHeight + direction * rayForwardOffset;
+
+    }
+
+    private void CheckInteractionInput()
+    {
+
+        if (inputReader == null)
+        {
 
             return;
 
         }
 
+        if (!inputReader.InteractInput)
+        {
+
+            return;
+
+        }
+
+        if (currentInteractable == null)
+        {
+
+            Debug.Log("[PlayerInteractionRaycaster] 상호작용 대상이 없습니다.");
+
+            return;
+
+        }
+
+        Debug.Log($"[PlayerInteractionRaycaster] 상호작용 실행: {currentCollider.name}");
+
+        currentInteractable.Interact(gameObject);
 
         ClearCurrentTarget();
 
-        lastLoggedCollider = null;
-        lastLoggedReason = "";
-
-
-        if (drawDebugRay)
-        {
-
-            Debug.DrawLine(ray.origin, ray.origin + ray.direction * maxDistance, Color.yellow, debugRayDuration);
-
-        }
-
     }
-
-
-    private Ray CreateInteractionRay()
-    {
-
-        if (rayDirectionMode == RayDirectionMode.CameraCenter && mainCamera != null)
-        {
-
-            Vector2 screenCenter = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-
-            return mainCamera.ScreenPointToRay(screenCenter);
-
-        }
-
-
-        Vector3 origin;
-        Vector3 direction;
-
-
-        if (rayOrigin != null)
-        {
-
-            origin = rayOrigin.position;
-            direction = rayOrigin.forward;
-
-        }
-
-        else
-        {
-
-            origin = transform.position + Vector3.up * playerRayHeight + transform.forward * playerRayForwardOffset;
-            direction = transform.forward;
-
-        }
-
-
-        return new Ray(origin, direction.normalized);
-
-    }
-
 
     private IInteractable FindInteractable(Collider targetCollider)
     {
@@ -230,7 +169,6 @@ public class PlayerInteractionRaycaster : MonoBehaviour
             return null;
 
         }
-
 
         MonoBehaviour[] parentBehaviours = targetCollider.GetComponentsInParent<MonoBehaviour>(true);
 
@@ -246,64 +184,9 @@ public class PlayerInteractionRaycaster : MonoBehaviour
 
         }
 
-
-        MonoBehaviour[] childBehaviours = targetCollider.GetComponentsInChildren<MonoBehaviour>(true);
-
-        for (int i = 0; i < childBehaviours.Length; i++)
-        {
-
-            if (childBehaviours[i] is IInteractable interactable)
-            {
-
-                return interactable;
-
-            }
-
-        }
-
-
         return null;
 
     }
-
-
-    private void CheckInteractionInput()
-    {
-
-#if ENABLE_INPUT_SYSTEM
-
-        if (Keyboard.current == null)
-        {
-
-            return;
-
-        }
-
-
-        if (Keyboard.current[interactKey].wasPressedThisFrame)
-        {
-
-            if (currentInteractable == null)
-            {
-
-                Debug.Log("[PlayerInteractionRaycaster] 상호작용 대상이 없습니다.");
-                return;
-
-            }
-
-
-            Debug.Log($"[PlayerInteractionRaycaster] 상호작용 실행 대상: {currentCollider.name}");
-
-            currentInteractable.Interact(gameObject);
-
-            RefreshPrompt();
-
-        }
-
-#endif
-
-    }
-
 
     private void SetCurrentTarget(IInteractable interactable, Collider targetCollider)
     {
@@ -315,7 +198,6 @@ public class PlayerInteractionRaycaster : MonoBehaviour
 
     }
 
-
     private void ClearCurrentTarget()
     {
 
@@ -325,7 +207,6 @@ public class PlayerInteractionRaycaster : MonoBehaviour
         ClearPrompt();
 
     }
-
 
     private void RefreshPrompt()
     {
@@ -337,20 +218,18 @@ public class PlayerInteractionRaycaster : MonoBehaviour
 
         }
 
-
         if (currentInteractable == null)
         {
 
             promptText.text = "";
+
             return;
 
         }
 
-
         promptText.text = currentInteractable.InteractionPrompt;
 
     }
-
 
     private void ClearPrompt()
     {
@@ -359,58 +238,6 @@ public class PlayerInteractionRaycaster : MonoBehaviour
         {
 
             promptText.text = "";
-
-        }
-
-    }
-
-
-    private bool IsInLayerMask(int layer, LayerMask layerMask)
-    {
-
-        return (layerMask.value & (1 << layer)) != 0;
-
-    }
-
-
-    private void LogOnce(Collider targetCollider, string message)
-    {
-
-        if (!showDebugLog)
-        {
-
-            return;
-
-        }
-
-
-        if (lastLoggedCollider == targetCollider && lastLoggedReason == message)
-        {
-
-            return;
-
-        }
-
-
-        lastLoggedCollider = targetCollider;
-        lastLoggedReason = message;
-
-        Debug.Log(message);
-
-    }
-
-
-    private void OnDrawGizmosSelected()
-    {
-
-        if (!Application.isPlaying)
-        {
-
-            Vector3 origin = transform.position + Vector3.up * playerRayHeight + transform.forward * playerRayForwardOffset;
-            Vector3 direction = transform.forward;
-
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawLine(origin, origin + direction * maxDistance);
 
         }
 
