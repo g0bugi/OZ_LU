@@ -12,12 +12,18 @@ public class PlayerInputReader : MonoBehaviour
     private InputAction runAction;
     private InputAction attackAction;
     private InputAction interactAction;
+    private InputAction toggleInventoryAction;
+    private InputAction useSelectedItemAction;
+    private InputAction undoPickUpAction;
 
     public Vector2 MoveInput { get; private set; }
     public bool JumpInput { get; private set; }
     public bool RunInput { get; private set; }
     public bool AttackInput { get; private set; }
     public bool InteractInput { get; private set; }
+    public bool ToggleInventoryPressedThisFrame { get; private set; }
+    public bool UseSelectedItemPressedThisFrame { get; private set; }
+    public bool UndoPickUpPressedThisFrame { get; private set; }
 
     [Header("액션 이름")]
     [SerializeField]
@@ -30,6 +36,12 @@ public class PlayerInputReader : MonoBehaviour
     private string attackActionName = "Attack";
     [SerializeField]
     private string interactActionName = "Interact";
+    [SerializeField]
+    private string toggleInventoryActionName = "ToggleInventory";
+    [SerializeField]
+    private string useSelectedItemActionName = "UseSelectedItem";
+    [SerializeField]
+    private string undoPickUpActionName = "UndoPickUp";
 
     private void Awake()
     {
@@ -53,6 +65,9 @@ public class PlayerInputReader : MonoBehaviour
         RunInput = runAction != null && runAction.ReadValue<float>() > 0.5f;
         AttackInput = attackAction != null && attackAction.WasPressedThisFrame();
         InteractInput = interactAction != null && interactAction.WasPressedThisFrame();
+        ToggleInventoryPressedThisFrame = toggleInventoryAction != null && toggleInventoryAction.WasPressedThisFrame();
+        UseSelectedItemPressedThisFrame = useSelectedItemAction != null && useSelectedItemAction.WasPressedThisFrame();
+        UndoPickUpPressedThisFrame = undoPickUpAction != null && undoPickUpAction.WasPressedThisFrame();
 
     }
 
@@ -73,6 +88,9 @@ public class PlayerInputReader : MonoBehaviour
         runAction = FindAction(runActionName);
         attackAction = FindAction(attackActionName);
         interactAction = FindAction(interactActionName);
+        toggleInventoryAction = FindAction(toggleInventoryActionName);
+        useSelectedItemAction = FindAction(useSelectedItemActionName);
+        undoPickUpAction = FindAction(undoPickUpActionName);
 
     }
 
