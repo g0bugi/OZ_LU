@@ -31,6 +31,12 @@ public class PlayerInventory : MonoBehaviour
     [SerializeField]
     private int healthPotionHealAmount = 25;
 
+    [SerializeField]
+    private string poisonItemId = "poison";
+
+    [SerializeField]
+    private int poisonDamageAmount = 25;
+
     private readonly List<InventorySlotData> inventorySlots = new List<InventorySlotData>();
 
     private readonly Stack<PickUpHistory> pickUpHistoryStack = new Stack<PickUpHistory>();
@@ -184,7 +190,7 @@ public class PlayerInventory : MonoBehaviour
         if (entry.category != ItemType.Consumable)
         {
 
-            Debug.Log($"[PlayerInventory] 사용할 수 없는 아이템입니다: {entry.displayName}");
+            Debug.Log($"[PlayerInventory] 사용할 수 없는 아이템입니다: {GetItemName(entry, slot.itemId)}");
 
             return false;
 
@@ -197,7 +203,14 @@ public class PlayerInventory : MonoBehaviour
 
         }
 
-        Debug.Log($"[PlayerInventory] 사용 효과가 구현되지 않은 아이템입니다: {entry.displayName}");
+        if (slot.itemId == poisonItemId)
+        {
+
+            return UsePoison(slotIndex, entry);
+
+        }
+
+        Debug.Log($"[PlayerInventory] 사용 효과가 구현되지 않은 아이템입니다: {GetItemName(entry, slot.itemId)}");
 
         return false;
 
@@ -412,7 +425,7 @@ public class PlayerInventory : MonoBehaviour
         if (playerHealth.CurrentHealth >= playerHealth.MaxHealth)
         {
 
-            Debug.Log("[PlayerInventory] 현재 체력이 최대라 포션을 사용하지 않았습니다.");
+            Debug.Log("[PlayerInventory] 현재 체력이 최대라 HealthPickup을 사용하지 않았습니다.");
 
             return false;
 
@@ -422,7 +435,38 @@ public class PlayerInventory : MonoBehaviour
 
         RemoveItemFromSlot(slotIndex, 1);
 
-        Debug.Log($"[PlayerInventory] 아이템 사용: {entry.displayName}, 회복량: {healthPotionHealAmount}");
+        Debug.Log($"[PlayerInventory] 아이템 사용: {GetItemName(entry, healthPotionItemId)}, 회복량: {healthPotionHealAmount}");
+
+        return true;
+
+    }
+
+    private bool UsePoison(int slotIndex, ItemCatalogEntry entry)
+    {
+
+        if (playerHealth == null)
+        {
+
+            Debug.LogWarning("[PlayerInventory] PlayerHealth가 없습니다.");
+
+            return false;
+
+        }
+
+        if (playerHealth.IsDead)
+        {
+
+            Debug.Log("[PlayerInventory] 플레이어가 사망 상태라 아이템을 사용할 수 없습니다.");
+
+            return false;
+
+        }
+
+        playerHealth.TakeDamage(poisonDamageAmount, gameObject);
+
+        RemoveItemFromSlot(slotIndex, 1);
+
+        Debug.Log($"[PlayerInventory] 아이템 사용: {GetItemName(entry, poisonItemId)}, 피해량: {poisonDamageAmount}");
 
         return true;
 
@@ -537,6 +581,20 @@ public class PlayerInventory : MonoBehaviour
     {
 
         return slotIndex >= 0 && slotIndex < inventorySlots.Count;
+
+    }
+
+    private string GetItemName(ItemCatalogEntry entry, string fallbackId)
+    {
+
+        if (!string.IsNullOrEmpty(entry.displayName))
+        {
+
+            return entry.displayName;
+
+        }
+
+        return fallbackId;
 
     }
 
